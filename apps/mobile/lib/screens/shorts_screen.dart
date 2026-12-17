@@ -70,7 +70,6 @@ class _ShortTileState extends State<_ShortTile> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
-    final ready = controller != null && controller.value.isInitialized;
     return Container(
       color: Colors.black,
       child: Stack(
