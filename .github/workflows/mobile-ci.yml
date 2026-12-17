@@ -8,9 +8,8 @@ on:
     paths:
       - "apps/mobile/**"
       - ".github/workflows/mobile-ci.yml"
-
 jobs:
-  test:
+  flutter:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -23,45 +22,3 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-
-  android:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/mobile
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-      - run: flutter create . --platforms=android --project-name=nex_mobile
-      - run: flutter pub get
-      - run: flutter build apk --release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nex-android-release
-          path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 14
-
-  ios:
-    runs-on: macos-latest
-    defaults:
-      run:
-        working-directory: apps/mobile
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-      - run: flutter create . --platforms=ios --project-name=nex_mobile
-      - name: Add photo library permission
-        run: /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string NEX needs photo library access so you can choose a video to upload." ios/Runner/Info.plist
-      - run: flutter pub get
-      - run: flutter build ios --release --no-codesign
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nex-ios-unsigned
-          path: apps/mobile/build/ios/iphoneos/Runner.app
-          if-no-files-found: error
-          retention-days: 14
