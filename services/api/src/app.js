@@ -1,24 +1,22 @@
 import express from 'express';
 import helmet from 'helmet';
-import { videosRouter } from './routes/videos.js';
+import {pool,requireDatabase} from './db.js';
+import {requireAuth} from './middleware/auth.js';
+import {authRouter} from './routes/auth.js';
+import {videosRouter} from './routes/videos.js';
+import {channelsRouter} from './routes/channels.js';
+import {searchRouter} from './routes/search.js';
 
-export const app = express();
+export const app=express();
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(express.json({ limit: '32kb' }));
-
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'nex-api' });
-});
-app.use('/api/v1/videos', videosRouter);
-
-app.use((_req, res) => {
-  res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
-});
-
-app.use((error, _req, res, _next) => {
-  if (error?.type === 'entity.too.large') {
-    return res.status(413).json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body too large' } });
-  }
-  return res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Unexpected server error' } });
-});
+app.use(express.json({limit:'32kb'}));
+app.get('/health',async(_req,res)=>{let database='not_configured';if(pool){try{await pool.query('SELECT 1');database='ok';}catch{database='unavailable';}}res.status(database==='unavailable'?503:200).json({status:database==='unavailable'?'degraded':'ok',service:'nex-api',database});});
+app.use('/api/v1',requireDatabase);
+app.use('/api/v1/auth',authRouter);
+app.use('/api/v1/videos',videosRouter);
+app.use('/api/v1/channels',channelsRouter);
+app.use('/api/v1/search',searchRouter);
+app.get('/api/v1/account',requireAuth,async(req,res,next)=>{try{const r=await pool.query('SELECT id,email,username,created_at FROM users WHERE id=$1',[req.user.sub]);return r.rowCount?res.json({user:r.rows[0]}):res.status(404).json({error:{code:'USER_NOT_FOUND',message:'User not found.'}});}catch(e){return next(e);}});
+app.use((_req,res)=>res.status(404).json({error:{code:'NOT_FOUND',message:'Route not found'}}));
+app.use((error,_req,res,_next)=>{if(error?.type==='entity.too.large')return res.status(413).json({error:{code:'PAYLOAD_TOO_LARGE',message:'Request body too large'}});if(error?.code==='23503')return res.status(404).json({error:{code:'RESOURCE_NOT_FOUND',message:'Referenced resource not found.'}});console.error(error);return res.status(500).json({error:{code:'INTERNAL_ERROR',message:'Unexpected server error'}});});

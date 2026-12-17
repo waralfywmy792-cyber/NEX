@@ -1,0 +1,1 @@
+export const config={port:Number(process.env.PORT??4000),host:process.env.HOST??'0.0.0.0',databaseUrl:process.env.DATABASE_URL,jwtSecret:process.env.JWT_SECRET,mediaBucket:process.env.S3_BUCKET,mediaRegion:process.env.S3_REGION??'eu-west-1',mediaEndpoint:process.env.S3_ENDPOINT,maxUploadBytes:Number(process.env.MAX_UPLOAD_BYTES??2147483648)};

@@ -1,23 +1,11 @@
-import { Router } from 'express';
-import { videos } from '../data/videos.js';
+import {Router} from 'express';
+import {pool} from '../db.js';
+import {requireAuth} from '../middleware/auth.js';
+export const videosRouter=Router();
 
-export const videosRouter = Router();
-
-videosRouter.get('/', (req, res) => {
-  const parsed = Number.parseInt(req.query.limit ?? '20', 10);
-  const limit = Math.min(Math.max(Number.isNaN(parsed) ? 20 : parsed, 1), 50);
-  res.json({
-    items: videos.slice(0, limit),
-    page: { limit, nextCursor: null }
-  });
-});
-
-videosRouter.get('/:id', (req, res) => {
-  const video = videos.find((item) => item.id === req.params.id);
-  if (!video) {
-    return res.status(404).json({
-      error: { code: 'VIDEO_NOT_FOUND', message: 'Video not found' }
-    });
-  }
-  return res.json({ item: video });
-});
+videosRouter.get('/',async(req,res,next)=>{try{const limit=Math.min(Math.max(Number.parseInt(req.query.limit??'20',10)||20,1),50);const cursor=req.query.cursor?new Date(req.query.cursor):null;const valid=cursor&&!Number.isNaN(cursor.valueOf());const values=valid?[cursor,'ready',limit]:['ready',limit];const sql=valid?`SELECT v.id,v.title,v.description,v.thumbnail_url AS "thumbnailUrl",v.playback_url AS "playbackUrl",v.duration_seconds AS "durationSeconds",v.view_count AS views,v.created_at AS "createdAt",u.username AS "channelName",u.id AS "channelId" FROM videos v JOIN users u ON u.id=v.user_id WHERE v.status=$2 AND v.created_at<$1 ORDER BY v.created_at DESC LIMIT $3`:`SELECT v.id,v.title,v.description,v.thumbnail_url AS "thumbnailUrl",v.playback_url AS "playbackUrl",v.duration_seconds AS "durationSeconds",v.view_count AS views,v.created_at AS "createdAt",u.username AS "channelName",u.id AS "channelId" FROM videos v JOIN users u ON u.id=v.user_id WHERE v.status=$1 ORDER BY v.created_at DESC LIMIT $2`;const r=await pool.query(sql,values);return res.json({items:r.rows,page:{limit,nextCursor:r.rows.length?r.rows.at(-1).createdAt:null}});}catch(e){return next(e);}});
+videosRouter.get('/:id',async(req,res,next)=>{try{const r=await pool.query(`SELECT v.id,v.title,v.description,v.thumbnail_url AS "thumbnailUrl",v.playback_url AS "playbackUrl",v.duration_seconds AS "durationSeconds",v.view_count AS views,v.created_at AS "createdAt",u.username AS "channelName",u.id AS "channelId" FROM videos v JOIN users u ON u.id=v.user_id WHERE v.id=$1 AND v.status='ready'`,[req.params.id]);if(!r.rowCount)return res.status(404).json({error:{code:'VIDEO_NOT_FOUND',message:'Video not found.'}});await pool.query('UPDATE videos SET view_count=view_count+1 WHERE id=$1',[req.params.id]);return res.json({item:r.rows[0]});}catch(e){return next(e);}});
+videosRouter.post('/',requireAuth,async(req,res,next)=>{try{const title=String(req.body.title??'').trim(),description=String(req.body.description??'').trim(),playbackUrl=req.body.playbackUrl?String(req.body.playbackUrl):null,thumbnailUrl=req.body.thumbnailUrl?String(req.body.thumbnailUrl):null;if(!title||title.length>120||description.length>5000)return res.status(400).json({error:{code:'INVALID_VIDEO',message:'Title must be 1–120 chars and description at most 5000.'}});const r=await pool.query('INSERT INTO videos(user_id,title,description,playback_url,thumbnail_url,status) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,title,description,status,created_at',[req.user.sub,title,description,playbackUrl,thumbnailUrl,playbackUrl?'ready':'processing']);return res.status(201).json({video:r.rows[0]});}catch(e){return next(e);}});
+videosRouter.post('/:id/like',requireAuth,async(req,res,next)=>{try{const a=await pool.query('INSERT INTO video_likes(user_id,video_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING video_id',[req.user.sub,req.params.id]);if(!a.rowCount)await pool.query('DELETE FROM video_likes WHERE user_id=$1 AND video_id=$2',[req.user.sub,req.params.id]);return res.json({liked:Boolean(a.rowCount)});}catch(e){return next(e);}});
+videosRouter.get('/:id/comments',async(req,res,next)=>{try{const r=await pool.query(`SELECT c.id,c.body,c.created_at AS "createdAt",u.id AS "userId",u.username FROM comments c JOIN users u ON u.id=c.user_id WHERE c.video_id=$1 AND c.status='visible' ORDER BY c.created_at DESC LIMIT 100`,[req.params.id]);return res.json({items:r.rows});}catch(e){return next(e);}});
+videosRouter.post('/:id/comments',requireAuth,async(req,res,next)=>{try{const body=String(req.body.body??'').trim();if(!body||body.length>2000)return res.status(400).json({error:{code:'INVALID_COMMENT',message:'Comment must be 1–2000 chars.'}});const r=await pool.query('INSERT INTO comments(video_id,user_id,body) VALUES($1,$2,$3) RETURNING id,video_id,body,created_at',[req.params.id,req.user.sub,body]);return res.status(201).json({comment:r.rows[0]});}catch(e){return next(e);}});
