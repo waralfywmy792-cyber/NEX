@@ -11,7 +11,21 @@ class HomeScreen extends StatefulWidget{const HomeScreen({super.key});@override 
 class _HomeScreenState extends State<HomeScreen>{
  final ApiClient _api=ApiClient();final TextEditingController _search=TextEditingController();late Future<List<Video>> _videos;int _tab=0;String _category='الكل';bool _searching=false,_preview=false;
  @override void initState(){super.initState();_videos=_load();}
- Future<List<Video>> _load()async{try{final result=await _api.fetchVideos(category:_category,query:_search.text,shorts:_tab==1);if(mounted)setState(()=>_preview=false);return result;}catch(_){if(mounted)setState(()=>_preview=true);return _demo;}}
+ Future<List<Video>> _load() async {
+  try {
+    if ((_tab == 2 || _tab == 3) && !_api.isSignedIn) return <Video>[];
+    final result = _tab == 2
+        ? await _api.fetchSubscriptions()
+        : _tab == 3
+            ? await _api.fetchLibraryVideos()
+            : await _api.fetchVideos(category: _category, query: _search.text, shorts: _tab == 1);
+    if (mounted) setState(() => _preview = false);
+    return result;
+  } catch (_) {
+    if (mounted) setState(() => _preview = true);
+    return _demo;
+  }
+ }
  @override void dispose(){_search.dispose();_api.close();super.dispose();}
  void _reload()=>setState(()=>_videos=_load());
  Future<void> _account() async {

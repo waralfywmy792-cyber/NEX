@@ -88,18 +88,37 @@ class ApiClient {
     final response = await _client.get(uri, headers: _headers);
     final body = _decode(response);
     final items = body['items'] as List<dynamic>? ?? const <dynamic>[];
-    return items.map((item) {
-      final json = Map<String, dynamic>.from(item as Map);
-      final playback = json['playbackUrl']?.toString();
-      final thumbnail = json['thumbnailUrl']?.toString();
-      if (playback != null && playback.isNotEmpty) {
-        json['playbackUrl'] = resolveUrl(playback).toString();
-      }
-      if (thumbnail != null && thumbnail.isNotEmpty) {
-        json['thumbnailUrl'] = resolveUrl(thumbnail).toString();
-      }
-      return Video.fromJson(json);
-    }).toList(growable: false);
+    return items.map((item) => _videoFromJson(item as Map)).toList(growable: false);
+  }
+
+  Video _videoFromJson(Map item) {
+    final json = Map<String, dynamic>.from(item);
+    final playback = json['playbackUrl']?.toString();
+    final thumbnail = json['thumbnailUrl']?.toString();
+    if (playback != null && playback.isNotEmpty) json['playbackUrl'] = resolveUrl(playback).toString();
+    if (thumbnail != null && thumbnail.isNotEmpty) json['thumbnailUrl'] = resolveUrl(thumbnail).toString();
+    return Video.fromJson(json);
+  }
+
+  Future<List<Video>> fetchSubscriptions() async {
+    final response = await _client.get(resolveUrl('/api/web/subscriptions/feed'), headers: _headers);
+    final body = _decode(response);
+    final items = body['videos'] as List<dynamic>? ?? const <dynamic>[];
+    return items.map((item) => _videoFromJson(item as Map)).toList(growable: false);
+  }
+
+  Future<List<Video>> fetchLibraryVideos() async {
+    final response = await _client.get(resolveUrl('/api/web/library'), headers: _headers);
+    final body = _decode(response);
+    final watchLater = body['watchLater'] as List<dynamic>? ?? const <dynamic>[];
+    final history = body['history'] as List<dynamic>? ?? const <dynamic>[];
+    final liked = body['liked'] as List<dynamic>? ?? const <dynamic>[];
+    final unique = <String, Video>{};
+    for (final item in [...watchLater, ...history, ...liked]) {
+      final video = _videoFromJson(item as Map);
+      unique.putIfAbsent(video.id, () => video);
+    }
+    return unique.values.toList(growable: false);
   }
 
   Future<void> uploadVideo(XFile file, String title) async {
