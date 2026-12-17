@@ -76,7 +76,7 @@ class _ShortTileState extends State<_ShortTile> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (ready)
+          if (controller != null && controller.value.isInitialized)
             GestureDetector(
               onTap: () {
                 if (controller.value.isPlaying) {
