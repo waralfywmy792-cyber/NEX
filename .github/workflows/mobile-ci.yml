@@ -42,7 +42,7 @@ jobs:
           opening = '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
           permission = '<uses-permission android:name="android.permission.INTERNET" />'
           if permission not in content:
-              content = content.replace(opening, opening + "\\n    " + permission, 1)
+              content = content.replace(opening, opening + "\n    " + permission, 1)
           if 'android:networkSecurityConfig=' not in content:
               content = content.replace("<application", '<application android:networkSecurityConfig="@xml/network_security_config"', 1)
           manifest.write_text(content)
