@@ -54,8 +54,10 @@ class _HomeScreenState extends State<HomeScreen>{
     if(snapshot.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
     final videos=snapshot.data??_demo;
     if (_tab == 1) return ShortsFeed(videos: videos);
-    if(_tab==2)return _empty(Icons.subscriptions_outlined,'الاشتراكات','سجّل دخولك واشترك في القنوات لمتابعتها.');
-    if(_tab==3)return _empty(Icons.person_outline,'حسابك على NEX','ملفك الشخصي ومكتبتك سيظهران هنا.');
+    if (_tab == 2 && !_api.isSignedIn) return _empty(Icons.subscriptions_outlined, 'الاشتراكات', 'سجّل الدخول أولاً لمتابعة قنواتك.');
+    if (_tab == 3 && !_api.isSignedIn) return _empty(Icons.person_outline, 'مكتبتك', 'سجّل الدخول لعرض سجل المشاهدة والفيديوهات المحفوظة.');
+    if (_tab == 2 && videos.isEmpty) return _empty(Icons.subscriptions_outlined, 'لسه مفيش اشتراكات', 'اشترك في قناة وسيظهر محتواها هنا.');
+    if (_tab == 3 && videos.isEmpty) return _empty(Icons.video_library_outlined, 'مكتبتك فاضية', 'الفيديوهات التي تحفظها أو تشاهدها ستظهر هنا.');
     if(videos.isEmpty)return _empty(Icons.video_library_outlined,'مفيش فيديوهات لسه','جرّب البحث بكلمة مختلفة.');
     return RefreshIndicator(onRefresh:()async{_reload();await _videos;},child:ListView(physics:const AlwaysScrollableScrollPhysics(),padding:const EdgeInsets.only(bottom:20),children:[
      if(_preview)Container(margin:const EdgeInsets.fromLTRB(14,2,14,12),padding:const EdgeInsets.all(11),decoration:BoxDecoration(color:const Color(0xFF292238),borderRadius:BorderRadius.circular(12)),child:const Row(children:[Icon(Icons.info_outline,color:_purple,size:19),SizedBox(width:9),Expanded(child:Text('وضع المعاينة · اربط خادم NEX لعرض الفيديوهات الحقيقية.',style:TextStyle(fontSize:12)))])),
