@@ -3,6 +3,10 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install --omit=dev
 COPY src ./src
+COPY public ./public
+RUN mkdir -p /data && chown node:node /data
+ENV NODE_ENV=production
+ENV NEX_DATA_DIR=/data
 EXPOSE 4000
 USER node
-CMD ["npm","start"]
+CMD ["npm", "start"]
