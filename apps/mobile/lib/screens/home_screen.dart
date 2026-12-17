@@ -5,6 +5,7 @@ import '../services/api_client.dart';
 import 'account_screen.dart';
 import 'upload_screen.dart';
 import 'video_player_screen.dart';
+import 'shorts_screen.dart';
 const _purple=Color(0xFF9B7BFF);
 class HomeScreen extends StatefulWidget{const HomeScreen({super.key});@override State<HomeScreen> createState()=>_HomeScreenState();}
 class _HomeScreenState extends State<HomeScreen>{
@@ -38,6 +39,7 @@ class _HomeScreenState extends State<HomeScreen>{
    Expanded(child:FutureBuilder<List<Video>>(future:_videos,builder:(context,snapshot){
     if(snapshot.connectionState==ConnectionState.waiting)return const Center(child:CircularProgressIndicator());
     final videos=snapshot.data??_demo;
+    if (_tab == 1) return ShortsFeed(videos: videos);
     if(_tab==2)return _empty(Icons.subscriptions_outlined,'الاشتراكات','سجّل دخولك واشترك في القنوات لمتابعتها.');
     if(_tab==3)return _empty(Icons.person_outline,'حسابك على NEX','ملفك الشخصي ومكتبتك سيظهران هنا.');
     if(videos.isEmpty)return _empty(Icons.video_library_outlined,'مفيش فيديوهات لسه','جرّب البحث بكلمة مختلفة.');
