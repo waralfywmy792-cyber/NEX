@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
 
@@ -16,7 +17,7 @@ class NexApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF7655D9),
+          seedColor: const Color(0xFF9B7BFF),
           brightness: Brightness.dark,
         ),
         scaffoldBackgroundColor: const Color(0xFF101014),
