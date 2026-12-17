@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import '../models/video.dart';
 import '../services/api_client.dart';
+import 'account_screen.dart';
+import 'upload_screen.dart';
 import 'video_player_screen.dart';
 
 const _purple = Color(0xFF9B7BFF);
@@ -47,14 +49,29 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _reload() => setState(() => _videos = _loadVideos());
 
+  Future<void> _openAccount() async {
+    final changed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => AccountScreen(api: _api)));
+    if (changed == true) _reload();
+  }
+
+  Future<void> _openUpload() async {
+    if (!_api.isSignedIn) {
+      await _openAccount();
+      if (!_api.isSignedIn) return;
+    }
+    final uploaded = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => UploadScreen(api: _api)));
+    if (uploaded == true) _reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('NEX', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 25)),
         actions: [
+          IconButton(onPressed: _openUpload, icon: const Icon(Icons.video_call_outlined), tooltip: 'رفع فيديو'),
           IconButton(onPressed: () => setState(() => _searching = !_searching), icon: Icon(_searching ? Icons.close : Icons.search), tooltip: 'بحث'),
-          IconButton(onPressed: () => _message('الحساب', 'تسجيل الدخول من تطبيق الهاتف سيتم ربطه في المرحلة التالية.'), icon: const Icon(Icons.account_circle_outlined), tooltip: 'الحساب'),
+          IconButton(onPressed: _openAccount, icon: const Icon(Icons.account_circle_outlined), tooltip: 'الحساب'),
           const SizedBox(width: 4),
         ],
       ),
