@@ -13,8 +13,20 @@ class _HomeScreenState extends State<HomeScreen>{
  Future<List<Video>> _load()async{try{final result=await _api.fetchVideos(category:_category,query:_search.text,shorts:_tab==1);if(mounted)setState(()=>_preview=false);return result;}catch(_){if(mounted)setState(()=>_preview=true);return _demo;}}
  @override void dispose(){_search.dispose();_api.close();super.dispose();}
  void _reload()=>setState(()=>_videos=_load());
- Future<void> _account()async{final ok=await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>AccountScreen(api:_api)));if(ok==true)_reload();}
- Future<void> _upload()async{if(!_api.isSignedIn){await _account();if(!_api.isSignedIn)return;}final ok=await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>UploadScreen(api:_api)));if(ok==true)_reload();}
+ Future<void> _account() async {
+  final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => AccountScreen(api: _api)));
+  if (!mounted) return;
+  if (ok == true) _reload();
+}
+ Future<void> _upload() async {
+  if (!_api.isSignedIn) {
+    await _account();
+    if (!mounted || !_api.isSignedIn) return;
+  }
+  final ok = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => UploadScreen(api: _api)));
+  if (!mounted) return;
+  if (ok == true) _reload();
+}
  @override Widget build(BuildContext context)=>Scaffold(
   appBar:AppBar(title:const Text('NEX',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:2,fontSize:25)),actions:[
    IconButton(onPressed:_upload,icon:const Icon(Icons.video_call_outlined),tooltip:'رفع فيديو'),
