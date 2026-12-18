@@ -26,13 +26,6 @@ aiRouter.get('/status', (_req, res) => {
 });
 
 aiRouter.post('/chat', rateLimit, async (req, res) => {
-  const apiKey = process.env.AI_API_KEY;
-  if (!apiKey) {
-    return res.status(503).json({
-      error: { code: 'AI_NOT_CONFIGURED', message: 'خدمة الذكاء الاصطناعي لم تُربط بعد. أضف مفتاح المزود في إعدادات الخادم.' },
-    });
-  }
-
   const messages = req.body?.messages;
   if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_MESSAGES) {
     return res.status(400).json({ error: { code: 'INVALID_MESSAGES', message: 'المحادثة غير صالحة.' } });
@@ -49,6 +42,13 @@ aiRouter.post('/chat', rateLimit, async (req, res) => {
   }
   if (!safeMessages.length || safeMessages[safeMessages.length - 1].role !== 'user') {
     return res.status(400).json({ error: { code: 'INVALID_MESSAGES', message: 'أرسل رسالة مستخدم أخيرة.' } });
+  }
+
+  const apiKey = process.env.AI_API_KEY;
+  if (!apiKey) {
+    return res.status(503).json({
+      error: { code: 'AI_NOT_CONFIGURED', message: 'خدمة الذكاء الاصطناعي لم تُربط بعد. أضف مفتاح المزود في إعدادات الخادم.' },
+    });
   }
 
   const baseUrl = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
