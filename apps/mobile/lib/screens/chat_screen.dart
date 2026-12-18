@@ -34,7 +34,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _jumpToBottom();
     try {
       final answer = await _client.reply(_messages
-          .take(24)
+          .skip(_messages.length > 24 ? _messages.length - 24 : 0)
           .map((item) => {'role': item['role']!, 'content': item['content']!})
           .toList());
       if (!mounted) return;
