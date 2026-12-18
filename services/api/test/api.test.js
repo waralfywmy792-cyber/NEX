@@ -33,7 +33,7 @@ test('AI status never exposes provider credentials', async () => {
   });
 });
 
-test('chat endpoint validates messages before contacting a provider', async () => {
+test('chat endpoint validates messages before checking provider configuration', async () => {
   await withServer(async (base) => {
     const response = await fetch(`${base}/api/ai/chat`, {
       method: 'POST',
@@ -45,7 +45,7 @@ test('chat endpoint validates messages before contacting a provider', async () =
   });
 });
 
-test('chat endpoint reports missing provider configuration safely', async () => {
+test('chat endpoint reports missing provider configuration safely for valid messages', async () => {
   if (process.env.AI_API_KEY) return;
   await withServer(async (base) => {
     const response = await fetch(`${base}/api/ai/chat`, {
