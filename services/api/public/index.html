@@ -3,36 +3,74 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f0f12">
-  <title>NEX — فيديوهاتنا</title>
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="NEX — مساعدك الذكي للكتابة والتفكير والعمل.">
+  <title>NEX — مساعدك الذكي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="logo" href="#/"><span class="logo-mark">▶</span> NEX</a>
-    <form id="search-form" class="search">
-      <input id="search-input" type="search" placeholder="ابحث في NEX" aria-label="بحث">
-      <button type="submit" aria-label="ابحث">⌕</button>
-    </form>
-    <nav class="top-actions">
-      <button id="search-toggle" class="icon-link" type="button" title="بحث">⌕</button>
-      <a class="icon-link" href="#/upload" title="ارفع فيديو">＋</a>
-      <a class="icon-link" href="#/notifications" title="الإشعارات">🔔<span id="unread" class="badge" hidden></span></a>
-      <span id="account-area"></span>
-    </nav>
-  </header>
-
-  <aside class="sidebar" aria-label="التنقل">
-    <a href="#/">🏠 <span>الرئيسية</span></a>
-    <a href="#/shorts">⚡ <span>Shorts</span></a>
-    <a href="#/subscriptions">▣ <span>الاشتراكات</span></a>
-    <a href="#/library">☰ <span>المكتبة</span></a>
-    <a href="#/studio">🎬 <span>استوديو قناتي</span></a>
-    <a href="#/settings">⚙ <span>الإعدادات</span></a>
-  </aside>
-
-  <main id="app" class="app" aria-live="polite"></main>
-  <div id="toast" class="toast" role="status" hidden></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="القائمة الجانبية">
+      <div class="sidebar-top">
+        <a class="brand" href="/" aria-label="NEX الرئيسية">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span>NEX</span>
+        </a>
+        <button class="icon-button sidebar-close" id="close-sidebar" aria-label="إغلاق القائمة">×</button>
+      </div>
+      <button class="new-chat" id="new-chat"><span class="plus">＋</span> محادثة جديدة <kbd>⌘ K</kbd></button>
+      <div class="side-label">مساحة العمل</div>
+      <button class="side-link active" id="nav-chat"><span class="nav-icon">✳</span> المحادثة</button>
+      <button class="side-link" id="nav-explore"><span class="nav-icon">⌕</span> استكشف NEX <span class="soon">قريباً</span></button>
+      <div class="history-head"><span class="side-label">الأخيرة</span><button id="clear-history" class="text-button">مسح</button></div>
+      <div class="history-list" id="history-list"></div>
+      <div class="sidebar-bottom">
+        <div class="profile-avatar">N</div>
+        <div class="profile-copy"><strong>مساحة شخصية</strong><span>نسخة تجريبية</span></div>
+        <button class="icon-button" id="about-button" aria-label="حول NEX">···</button>
+      </div>
+    </aside>
+    <div class="sidebar-scrim" id="sidebar-scrim"></div>
+    <main class="main-panel">
+      <header class="topbar">
+        <button class="icon-button menu-button" id="open-sidebar" aria-label="فتح القائمة">☰</button>
+        <div class="breadcrumb"><span>NEX</span><span class="crumb-separator">/</span><strong id="current-title">محادثة جديدة</strong></div>
+        <div class="topbar-actions">
+          <span class="status-pill"><i></i><span id="service-status">جاري الاتصال</span></span>
+          <button class="icon-button" id="theme-button" aria-label="تغيير المظهر" title="تغيير المظهر">◐</button>
+        </div>
+      </header>
+      <section class="conversation" id="conversation" aria-live="polite">
+        <div class="welcome" id="welcome">
+          <div class="welcome-orb"><span>✳</span></div>
+          <p class="eyebrow">مساحة تفكيرك الجديدة</p>
+          <h1>أهلاً بك في <span>NEX</span></h1>
+          <p class="welcome-subtitle">فكّر، اكتب، تعلّم، وأنجز — ابدأ بسؤال أو فكرة تدور في بالك.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="اشرح لي فكرة معقدة بطريقة بسيطة مع أمثلة."><span class="suggestion-icon violet">✧</span><span><b>اشرح لي موضوعاً</b><small>بأسلوب بسيط وأمثلة واضحة</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="ساعدني في كتابة خطة عمل مرتبة خطوة بخطوة."><span class="suggestion-icon blue">▤</span><span><b>خطط لمشروع</b><small>حوّل الفكرة إلى خطوات عملية</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="اكتب لي رسالة احترافية باللغة العربية عن موضوع مناسب."><span class="suggestion-icon amber">✎</span><span><b>اكتب شيئاً</b><small>رسائل وأفكار ومحتوى</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="راجع هذا الكود وساعدني على تحسينه:"><span class="suggestion-icon green">{ }</span><span><b>ساعدني في البرمجة</b><small>افهم الكود واكتشف الأخطاء</small></span><span class="suggestion-arrow">↗</span></button>
+          </div>
+        </div>
+        <div class="message-list" id="message-list"></div>
+      </section>
+      <footer class="composer-area">
+        <form class="composer" id="chat-form">
+          <textarea id="message-input" rows="1" maxlength="12000" placeholder="اكتب رسالتك إلى NEX..." aria-label="اكتب رسالتك"></textarea>
+          <div class="composer-tools">
+            <div class="composer-hints"><span class="hint-dot"></span> قد يخطئ الذكاء الاصطناعي، راجع المعلومات المهمة.</div>
+            <button class="send-button" id="send-button" type="submit" aria-label="إرسال الرسالة"><span>↑</span></button>
+          </div>
+        </form>
+        <p class="footer-note">NEX AI <span>•</span> صُمم لمساعدتك على إنجاز المزيد</p>
+      </footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
   <script src="/app.js" defer></script>
 </body>
 </html>
