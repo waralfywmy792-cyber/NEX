@@ -4,30 +4,9 @@ services:
     restart: unless-stopped
     environment:
       PORT: 4000
-      NODE_ENV: production
-      NEX_DATA_DIR: /data
-      NEX_MAX_UPLOAD_MB: ${NEX_MAX_UPLOAD_MB:-100}
-      DATABASE_URL: ${DATABASE_URL:-}
-      JWT_SECRET: ${JWT_SECRET:-}
-    ports: ["4000:4000"]
-    volumes:
-      - nex-data:/data
-  db:
-    profiles: ["postgres"]
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: nex
-      POSTGRES_USER: nex
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your shell or .env}
-    volumes:
-      - nex-postgres:/var/lib/postgresql/data
-      - ./services/api/migrations:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nex -d nex"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-volumes:
-  nex-data:
-  nex-postgres:
+      HOST: 0.0.0.0
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+    ports:
+      - "4000:4000"
