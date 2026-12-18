@@ -9,7 +9,7 @@ on:
       - "apps/mobile/**"
       - ".github/workflows/mobile-ci.yml"
 jobs:
-  test:
+  analyze-and-test:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -19,6 +19,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - run: flutter create . --platforms=android,ios --project-name=nex_mobile
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
@@ -33,29 +34,6 @@ jobs:
         with:
           channel: stable
       - run: flutter create . --platforms=android --project-name=nex_mobile
-      - name: Configure Android internet and local emulator networking
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          manifest = Path("android/app/src/main/AndroidManifest.xml")
-          content = manifest.read_text()
-          opening = '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
-          permission = '<uses-permission android:name="android.permission.INTERNET" />'
-          if permission not in content:
-              content = content.replace(opening, opening + "\n    " + permission, 1)
-          if 'android:networkSecurityConfig=' not in content:
-              content = content.replace("<application", '<application android:networkSecurityConfig="@xml/network_security_config"', 1)
-          manifest.write_text(content)
-          config = Path("android/app/src/main/res/xml/network_security_config.xml")
-          config.parent.mkdir(parents=True, exist_ok=True)
-          config.write_text("""<?xml version="1.0" encoding="utf-8"?>
-          <network-security-config>
-              <domain-config cleartextTrafficPermitted="true">
-                  <domain includeSubdomains="false">10.0.2.2</domain>
-              </domain-config>
-          </network-security-config>
-          """)
-          PY
       - run: flutter pub get
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
@@ -75,8 +53,6 @@ jobs:
         with:
           channel: stable
       - run: flutter create . --platforms=ios --project-name=nex_mobile
-      - name: Add photo library permission
-        run: /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string NEX needs photo library access so you can choose a video to upload." ios/Runner/Info.plist
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
       - uses: actions/upload-artifact@v4
