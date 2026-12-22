@@ -1,35 +1,24 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f0f12">
-  <title>NEX — فيديوهاتنا</title>
+  <meta name="theme-color" content="#111114">
+  <meta name="description" content="NEX — Private Personal AI Agent">
+  <title>NEX — Personal AI Agent</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="logo" href="#/"><span class="logo-mark">▶</span> NEX</a>
-    <form id="search-form" class="search">
-      <input id="search-input" type="search" placeholder="ابحث في NEX" aria-label="بحث">
-      <button type="submit" aria-label="ابحث">⌕</button>
-    </form>
-    <nav class="top-actions">
-      <button id="search-toggle" class="icon-link" type="button" title="بحث">⌕</button>
-      <a class="icon-link" href="#/upload" title="ارفع فيديو">＋</a>
-      <a class="icon-link" href="#/notifications" title="الإشعارات">🔔<span id="unread" class="badge" hidden></span></a>
+    <a class="logo" href="#/agent"><span class="logo-mark">✦</span> NEX</a>
+    <nav class="top-actions" aria-label="Account">
       <span id="account-area"></span>
     </nav>
   </header>
 
-  <aside class="sidebar" aria-label="التنقل">
-    <a href="#/">🏠 <span>الرئيسية</span></a>
-    <a href="#/shorts">⚡ <span>Shorts</span></a>
-    <a href="#/subscriptions">▣ <span>الاشتراكات</span></a>
-    <a href="#/library">☰ <span>المكتبة</span></a>
-    <a href="#/studio">🎬 <span>استوديو قناتي</span></a>
-    <a href="#/agent">✦ <span>وكيل NEX</span></a>
-    <a href="#/settings">⚙ <span>الإعدادات</span></a>
+  <aside class="sidebar" aria-label="Main navigation">
+    <a href="#/agent">✦ <span>AI Agent</span></a>
+    <a href="#/settings">⚙ <span>Settings</span></a>
   </aside>
 
   <main id="app" class="app" aria-live="polite"></main>
