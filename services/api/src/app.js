@@ -9,6 +9,7 @@ import { videosRouter } from './routes/videos.js';
 import { channelsRouter } from './routes/channels.js';
 import { searchRouter } from './routes/search.js';
 import { serveMedia, serveThumb, webRouter } from './routes/web.js';
+import { agentRouter } from './routes/agent.js';
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -49,6 +50,7 @@ app.get('/health', async (_req, res) => {
 
 // Complete small-group web version: one server, local disk, no Postgres needed.
 app.use('/api/web', webRouter);
+app.use('/api/web/agent', agentRouter);
 app.get('/media/:filename', serveMedia);
 app.get('/thumbs/:filename', serveThumb);
 app.use(express.static(publicDir, { index: 'index.html', maxAge: '1h' }));
