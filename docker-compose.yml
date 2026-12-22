@@ -9,6 +9,10 @@ services:
       NEX_MAX_UPLOAD_MB: ${NEX_MAX_UPLOAD_MB:-100}
       DATABASE_URL: ${DATABASE_URL:-}
       JWT_SECRET: ${JWT_SECRET:-}
+      NEX_AI_API_KEY: ${NEX_AI_API_KEY:-}
+      NEX_AI_MODEL: ${NEX_AI_MODEL:-}
+      NEX_AI_BASE_URL: ${NEX_AI_BASE_URL:-https://api.openai.com/v1}
+      NEX_GITHUB_TOKEN: ${NEX_GITHUB_TOKEN:-}
     ports: ["4000:4000"]
     volumes:
       - nex-data:/data
