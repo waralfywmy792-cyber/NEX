@@ -1,9 +1,8 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
-CREATE TABLE IF NOT EXISTS users(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),email TEXT NOT NULL UNIQUE,username TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
-CREATE TABLE IF NOT EXISTS videos(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,title VARCHAR(120) NOT NULL,description VARCHAR(5000) NOT NULL DEFAULT '',playback_url TEXT,thumbnail_url TEXT,duration_seconds INTEGER,view_count BIGINT NOT NULL DEFAULT 0 CHECK(view_count>=0),status TEXT NOT NULL DEFAULT 'processing' CHECK(status IN('processing','ready','blocked','failed')),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
-CREATE INDEX IF NOT EXISTS videos_feed_idx ON videos(status,created_at DESC);
-CREATE INDEX IF NOT EXISTS videos_user_idx ON videos(user_id,created_at DESC);
-CREATE TABLE IF NOT EXISTS video_likes(user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,video_id UUID NOT NULL REFERENCES videos(id) ON DELETE CASCADE,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(user_id,video_id));
-CREATE TABLE IF NOT EXISTS comments(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),video_id UUID NOT NULL REFERENCES videos(id) ON DELETE CASCADE,user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,body VARCHAR(2000) NOT NULL,status TEXT NOT NULL DEFAULT 'visible' CHECK(status IN('visible','hidden','removed')),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
-CREATE INDEX IF NOT EXISTS comments_video_idx ON comments(video_id,created_at DESC);
-CREATE TABLE IF NOT EXISTS subscriptions(subscriber_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,channel_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(subscriber_id,channel_id),CHECK(subscriber_id<>channel_id));
+CREATE TABLE IF NOT EXISTS users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email TEXT NOT NULL UNIQUE,
+  username TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
