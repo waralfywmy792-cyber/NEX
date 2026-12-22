@@ -17,7 +17,7 @@ function requireUser(req, res, next) {
   return next();
 }
 
-const baseUrl = () => (process.env.NEX_AI_BASE_URL || 'https://api.openai.com/v1').replace(/\\/$/, '');
+const baseUrl = () => (process.env.NEX_AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 const githubToken = () => process.env.NEX_GITHUB_TOKEN || '';
 
 agentRouter.get('/status', requireUser, (_req, res) => {
