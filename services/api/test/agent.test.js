@@ -41,3 +41,26 @@ test('agent chat reports missing provider configuration without exposing secrets
     assert.equal(data.error.code, 'AI_NOT_CONFIGURED');
   });
 });
+
+test('GitHub repository endpoint is protected and reports missing server token', async () => {
+  const previous = process.env.NEX_GITHUB_TOKEN;
+  delete process.env.NEX_GITHUB_TOKEN;
+  try {
+    await withServer(async (base) => {
+      const anonymous = await fetch(`${base}/api/web/agent/github/repositories`);
+      assert.equal(anonymous.status, 401);
+      const registration = await fetch(`${base}/api/web/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'githubuser', email: 'github@example.com', password: 'password-123' }),
+      });
+      const cookie = registration.headers.get('set-cookie').split(';')[0];
+      const response = await fetch(`${base}/api/web/agent/github/repositories`, { headers: { Cookie: cookie } });
+      assert.equal(response.status, 503);
+      assert.equal((await response.json()).error.code, 'GITHUB_NOT_CONFIGURED');
+    });
+  } finally {
+    if (previous === undefined) delete process.env.NEX_GITHUB_TOKEN;
+    else process.env.NEX_GITHUB_TOKEN = previous;
+  }
+});
