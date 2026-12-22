@@ -16,7 +16,7 @@ NEX is a private, chat-first AI agent designed to help its owner work with GitHu
 - AI chat requires server-side `NEX_AI_API_KEY` and `NEX_AI_MODEL` configuration.
 - GitHub repository listing requires a server-side `NEX_GITHUB_TOKEN`.
 - GitHub write operations, code-editing tools, and the Termux bridge are not yet available.
-- The existing repository still contains legacy video-product modules being removed in stages; do not treat them as NEX agent features.
+- The web and Flutter clients now use the NEX agent direction; the previous video screens and API routes have been removed.
 
 ## Configuration
 
@@ -54,7 +54,7 @@ The web interface is served by the API on its configured port (4000 by default).
 ## Repository layout
 
 - `services/api/src/routes/agent.js` — current AI chat and read-only GitHub endpoints.
-- `services/api/src/middleware/auth.js` — API authentication middleware.
+- `services/api/src/web-store.js` — account sessions and password verification.
 - `services/api/public` — web client.
 - `docs/AGENT_SETUP.md` — configuration instructions.
 - `docs/ARCHITECTURE.md` — architecture notes.
