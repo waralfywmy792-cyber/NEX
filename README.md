@@ -1,40 +1,36 @@
-# NEX
+# NEX — Personal AI Agent
 
-NEX is an original video-sharing product inspired by YouTube's core product patterns. It does not use YouTube's proprietary source code, branding, or APIs.
+NEX is a private, chat-first AI agent designed to help its owner work with GitHub repositories and an Android phone through a carefully permissioned Termux bridge.
 
-## Current scope
+## Product direction
 
-The Arabic web app and API are built for a **small private trial (2–5 people)**, not a public launch or millions of users. One Node.js server stores metadata in a local JSON file and videos on a persistent local disk. It has no CDN, transcoding farm, or horizontal scaling.
+- A conversational AI workspace for asking questions and planning technical tasks.
+- GitHub connection for inspecting repositories and code. The current server integration supports read-only repository listing when configured.
+- A planned Termux device bridge for running approved commands on the user's Android device. The bridge is **not implemented yet**.
+- Explicit user approval before file changes, command execution, or other sensitive actions.
+- Private accounts and server-side storage of provider credentials. Never put API keys or GitHub tokens in browser code or commit them to this repository.
 
-### Web features
-- Account registration/login, password hashing, HttpOnly sessions, profile settings, and password change
-- MP4/WebM/MOV upload (100 MB by default), thumbnail upload, and HTTP range playback
-- Home feed, categories, and search
-- Watch page, channel page, subscriptions and subscriptions feed
-- Likes, comments, notifications, reports, and owner-only edit/delete
-- Playlists, Watch Later, liked videos, and watch history
-- Vertical Shorts feed with scroll snapping
-- Creator studio with video, view, like, comment, subscriber, and report counts
+## Current implementation status
 
-### Native Android/iOS app
-- Live video feed, category filtering, and search
-- Account registration and login
-- Select a video from the phone and upload it to NEX
-- Native video playback
+- Login/session foundation and a web chat interface are present.
+- AI chat requires server-side `NEX_AI_API_KEY` and `NEX_AI_MODEL` configuration.
+- GitHub repository listing requires a server-side `NEX_GITHUB_TOKEN`.
+- GitHub write operations, code-editing tools, and the Termux bridge are not yet available.
+- The existing repository still contains legacy video-product modules being removed in stages; do not treat them as NEX agent features.
 
-CI generates Android/iOS platform scaffolding and checks release builds. The iOS build is unsigned; publishing to the App Store requires Apple signing and developer account setup. A real device needs the deployed NEX HTTPS address passed as `--dart-define=NEX_API_BASE_URL=https://your-domain.example`. The default `http://10.0.2.2:4000` is only for an Android emulator talking to a local server.
+## Configuration
 
-## Not ready for public production
-- Live streaming
-- Ads, monetization, and creator payouts
-- Transcoding to multiple qualities, HLS/DASH, and CDN delivery
-- Recommendation ranking beyond newest/related videos
-- Email confirmation, password recovery, and a full moderation console
-- Production-grade distributed database/storage, backups, observability, and abuse protection
+See [Agent setup](docs/AGENT_SETUP.md).
 
-Do not expose the small-group JSON-file server directly to the public internet without HTTPS, persistent storage, backups, upload limits, monitoring, and a production database/object-storage migration.
+Important environment variables:
 
-## Run the web version
+- `NEX_AI_API_KEY` — AI provider key, configured only on the server.
+- `NEX_AI_MODEL` — model identifier supported by the configured provider.
+- `NEX_AI_BASE_URL` — optional OpenAI-compatible API base URL.
+- `NEX_GITHUB_TOKEN` — GitHub token stored only in the server environment.
+
+## Run the API
+
 Requirements: Node.js 20+.
 
 ```sh
@@ -44,26 +40,21 @@ npm test
 npm start
 ```
 
-Open <http://localhost:4000>. Data is stored in `services/api/data/` by default. Set `NEX_DATA_DIR` to a persistent disk in deployment and `NEX_MAX_UPLOAD_MB` to change the upload limit.
+The web interface is served by the API on its configured port (4000 by default).
 
-With Docker: `docker compose up --build api`. The Compose volume `nex-data` keeps accounts and videos across restarts.
+## Security principles
 
-## Run the Flutter app
-Requirements: Flutter stable and Android SDK (for Android).
+- Keep credentials server-side and out of Git.
+- Authenticate every private agent endpoint.
+- Apply least-privilege GitHub permissions.
+- Treat repository contents and tool output as untrusted data.
+- Require explicit approval for sensitive actions.
+- Do not expose a Termux HTTP service directly to the public internet. The future device bridge must use authenticated, outbound device pairing and a restricted command policy.
 
-```sh
-cd apps/mobile
-flutter create . --platforms=android,ios --project-name=nex_mobile
-flutter pub get
-flutter run --dart-define=NEX_API_BASE_URL=http://10.0.2.2:4000
-```
+## Repository layout
 
-For a physical phone, replace the URL with the server's reachable HTTPS address. For Android release builds, run `flutter build apk --release` after configuring the same API URL with `--dart-define`.
-
-## Structure
-- `services/api/public` — Arabic mobile-friendly web interface
-- `services/api/src/routes/web.js` — small-group web API, upload, and streaming
-- `services/api/src/web-store.js` — local JSON store and sessions
-- `apps/mobile` — Flutter Android/iOS client
-- `services/api/src/routes/{auth,videos,channels,search}.js` — PostgreSQL API
-- `docs` — architecture and development notes
+- `services/api/src/routes/agent.js` — current AI chat and read-only GitHub endpoints.
+- `services/api/src/middleware/auth.js` — API authentication middleware.
+- `services/api/public` — web client.
+- `docs/AGENT_SETUP.md` — configuration instructions.
+- `docs/ARCHITECTURE.md` — architecture notes.
