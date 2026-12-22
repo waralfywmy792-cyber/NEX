@@ -1,4 +1,4 @@
-# NEX — Personal AI Agent
+# NEX
 
 NEX is a private, chat-first AI agent designed to help its owner work with GitHub repositories and an Android phone through a carefully permissioned Termux bridge.
 
