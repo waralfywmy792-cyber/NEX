@@ -6,7 +6,6 @@ services:
       PORT: 4000
       NODE_ENV: production
       NEX_DATA_DIR: /data
-      NEX_MAX_UPLOAD_MB: ${NEX_MAX_UPLOAD_MB:-100}
       DATABASE_URL: ${DATABASE_URL:-}
       JWT_SECRET: ${JWT_SECRET:-}
       NEX_AI_API_KEY: ${NEX_AI_API_KEY:-}
