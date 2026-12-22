@@ -543,23 +543,44 @@ async function agentPage() {
     <section class="agent-shell">
       <div class="agent-heading">
         <div><p class="muted small">NEX INTELLIGENCE</p><h1>وكيل NEX</h1>
-          <p class="muted">مساعدك لتنفيذ مهام GitHub وTermux خطوة بخطوة.</p></div>
-        <span class="agent-state">${status.aiConfigured ? 'الذكاء متصل' : 'بانتظار إعداد الذكاء'}</span>
+          <p class="muted">مساعدك للعمل على GitHub وTermux.</p></div>
+        <span class="agent-state">${status.aiConfigured ? 'الذكاء مُعدّ' : 'الذكاء يحتاج مفتاحًا وموديلًا'}</span>
       </div>
       <div class="agent-connections">
-        <div class="agent-connection"><strong>GitHub</strong><span>غير مربوط — الربط قيد التجهيز</span></div>
-        <div class="agent-connection"><strong>Termux</strong><span>غير مربوط — يحتاج إعداد الهاتف</span></div>
+        <div class="agent-connection"><strong>GitHub</strong><span>${status.connections.github ? 'متصل — قراءة المستودعات فقط' : 'غير مربوط — أضف NEX_GITHUB_TOKEN للسيرفر'}</span>
+          <button class="btn" id="agent-repos" ${status.connections.github ? '' : 'disabled'}>عرض مستودعاتي</button></div>
+        <div class="agent-connection"><strong>Termux</strong><span>غير مربوط — يحتاج تثبيت عميل آمن على الهاتف</span></div>
       </div>
+      <div id="agent-repo-list" class="agent-repo-list" hidden></div>
       <div id="agent-messages" class="agent-messages"><div class="agent-welcome"><strong>أهلًا، أنا NEX.</strong><p>اكتب المهمة التي تريد تنفيذها. سأوضح لك ما أستطيع فعله وما يحتاج ربطًا أو موافقة.</p></div></div>
       <form id="agent-form" class="agent-compose">
         <textarea id="agent-input" maxlength="12000" rows="2" placeholder="اكتب طلبك إلى NEX..." required></textarea>
         <button class="btn accent" type="submit">إرسال</button>
       </form>
-      <p class="muted small" id="agent-note">لن يتم تنفيذ أوامر على جهازك أو تعديل GitHub قبل إعداد الاتصال والصلاحيات.</p>
+      <p class="muted small" id="agent-note">GitHub: عرض المستودعات فقط حاليًا. تعديل الملفات وTermux غير مفعّلين بعد.</p>
     </section>`;
   const messages = app.querySelector('#agent-messages');
   const form = app.querySelector('#agent-form');
   const input = app.querySelector('#agent-input');
+  app.querySelector('#agent-repos').onclick = async (event) => {
+    const button = event.currentTarget;
+    const target = app.querySelector('#agent-repo-list');
+    button.disabled = true;
+    button.textContent = 'بيحمّل...';
+    try {
+      const data = await api('/api/web/agent/github/repositories');
+      target.hidden = false;
+      target.innerHTML = data.repositories.length
+        ? `<h3>مستودعات GitHub</h3><ul>${data.repositories.map((repo) => `<li><a href="${esc(repo.url)}" target="_blank" rel="noopener noreferrer">${esc(repo.name)}</a> <span class="muted small">${repo.private ? 'خاص' : 'عام'}</span></li>`).join('')}</ul>`
+        : '<p class="muted">مفيش مستودعات ظاهرة للمفتاح ده.</p>';
+    } catch (error) {
+      target.hidden = false;
+      target.textContent = error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = 'عرض مستودعاتي';
+    }
+  };
   form.onsubmit = async (event) => {
     event.preventDefault();
     const message = input.value.trim();
