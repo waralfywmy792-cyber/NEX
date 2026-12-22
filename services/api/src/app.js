@@ -3,12 +3,8 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import { pool, requireDatabase } from './db.js';
-import { requireAuth } from './middleware/auth.js';
-import { authRouter } from './routes/auth.js';
-import { videosRouter } from './routes/videos.js';
-import { channelsRouter } from './routes/channels.js';
-import { searchRouter } from './routes/search.js';
-import { serveMedia, serveThumb, webRouter } from './routes/web.js';
+import { webRouter } from './routes/web.js';
+import { agentRouter } from './routes/agent.js';
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -49,29 +45,8 @@ app.get('/health', async (_req, res) => {
 
 // Complete small-group web version: one server, local disk, no Postgres needed.
 app.use('/api/web', webRouter);
-app.get('/media/:filename', serveMedia);
-app.get('/thumbs/:filename', serveThumb);
+app.use('/api/web/agent', agentRouter);
 app.use(express.static(publicDir, { index: 'index.html', maxAge: '1h' }));
-
-// Existing Flutter/Postgres API, preserved as-is.
-app.use('/api/v1', requireDatabase);
-app.use('/api/v1/auth', authRouter);
-app.use('/api/v1/videos', videosRouter);
-app.use('/api/v1/channels', channelsRouter);
-app.use('/api/v1/search', searchRouter);
-app.get('/api/v1/account', requireAuth, async (req, res, next) => {
-  try {
-    const result = await pool.query(
-      'SELECT id,email,username,created_at FROM users WHERE id=$1',
-      [req.user.sub],
-    );
-    return result.rowCount
-      ? res.json({ user: result.rows[0] })
-      : res.status(404).json({ error: { code: 'USER_NOT_FOUND', message: 'User not found.' } });
-  } catch (error) {
-    return next(error);
-  }
-});
 
 app.use((_req, res) =>
   res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } }));
