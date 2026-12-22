@@ -534,6 +534,57 @@ function settingsPage() {
   };
 }
 
+
+async function agentPage() {
+  if (!requireLogin()) return;
+  const status = await api('/api/web/agent/status');
+  const history = [];
+  app.innerHTML = `
+    <section class="agent-shell">
+      <div class="agent-heading">
+        <div><p class="muted small">NEX INTELLIGENCE</p><h1>وكيل NEX</h1>
+          <p class="muted">مساعدك لتنفيذ مهام GitHub وTermux خطوة بخطوة.</p></div>
+        <span class="agent-state">${status.aiConfigured ? 'الذكاء متصل' : 'بانتظار إعداد الذكاء'}</span>
+      </div>
+      <div class="agent-connections">
+        <div class="agent-connection"><strong>GitHub</strong><span>غير مربوط — الربط قيد التجهيز</span></div>
+        <div class="agent-connection"><strong>Termux</strong><span>غير مربوط — يحتاج إعداد الهاتف</span></div>
+      </div>
+      <div id="agent-messages" class="agent-messages"><div class="agent-welcome"><strong>أهلًا، أنا NEX.</strong><p>اكتب المهمة التي تريد تنفيذها. سأوضح لك ما أستطيع فعله وما يحتاج ربطًا أو موافقة.</p></div></div>
+      <form id="agent-form" class="agent-compose">
+        <textarea id="agent-input" maxlength="12000" rows="2" placeholder="اكتب طلبك إلى NEX..." required></textarea>
+        <button class="btn accent" type="submit">إرسال</button>
+      </form>
+      <p class="muted small" id="agent-note">لن يتم تنفيذ أوامر على جهازك أو تعديل GitHub قبل إعداد الاتصال والصلاحيات.</p>
+    </section>`;
+  const messages = app.querySelector('#agent-messages');
+  const form = app.querySelector('#agent-form');
+  const input = app.querySelector('#agent-input');
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (!message) return;
+    history.push({ role: 'user', content: message });
+    messages.insertAdjacentHTML('beforeend', `<div class="agent-message user"><strong>أنت</strong><p>${esc(message)}</p></div>`);
+    input.value = '';
+    const button = form.querySelector('button');
+    button.disabled = true;
+    button.textContent = 'يفكر...';
+    try {
+      const result = await api('/api/web/agent/chat', { method: 'POST', body: { message, history: history.slice(0, -1) } });
+      history.push({ role: 'assistant', content: result.reply });
+      messages.insertAdjacentHTML('beforeend', `<div class="agent-message"><strong>NEX</strong><p>${esc(result.reply)}</p></div>`);
+    } catch (error) {
+      messages.insertAdjacentHTML('beforeend', `<div class="agent-message error"><strong>تنبيه</strong><p>${esc(error.message)}</p></div>`);
+    } finally {
+      button.disabled = false;
+      button.textContent = 'إرسال';
+      messages.scrollTop = messages.scrollHeight;
+      input.focus();
+    }
+  };
+}
+
 async function route() {
   const raw = location.hash.replace(/^#/, '') || '/';
   const [path, query = ''] = raw.split('?');
@@ -548,6 +599,7 @@ async function route() {
     else if (path === '/library') await libraryPage();
     else if (path === '/notifications') await notificationsPage();
     else if (path === '/studio') await studioPage();
+    else if (path === '/agent') await agentPage();
     else if (path === '/settings') settingsPage();
     else if (path === '/upload') uploadPage();
     else if (path === '/login') authPage('login');
