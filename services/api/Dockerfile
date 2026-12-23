@@ -3,10 +3,8 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install --omit=dev
 COPY src ./src
+COPY migrations ./migrations
 COPY public ./public
-RUN mkdir -p /data && chown node:node /data
 ENV NODE_ENV=production
-ENV NEX_DATA_DIR=/data
-EXPOSE 4000
-USER node
-CMD ["npm", "start"]
+EXPOSE 8080
+CMD ["sh","-c","node src/migrate.js && node src/server.js"]

@@ -1,12 +1,15 @@
-// ignore_for_file: deprecated_member_use
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'screens/home_screen.dart';
-void main(){WidgetsFlutterBinding.ensureInitialized();runApp(const NexApp());}
-class NexApp extends StatelessWidget{
- const NexApp({super.key});
- @override Widget build(BuildContext context)=>MaterialApp(
-  title:'NEX',debugShowCheckedModeBanner:false,
-  theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF9B7BFF),brightness:Brightness.dark),scaffoldBackgroundColor:const Color(0xFF101014),useMaterial3:true),
-  home:const HomeScreen(),
- );
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+const api=String.fromEnvironment('API_BASE_URL',defaultValue:'http://10.0.2.2:8080');
+void main()=>runApp(const NexApp());
+class NexApp extends StatelessWidget{const NexApp({super.key});@override Widget build(BuildContext c)=>MaterialApp(title:'NEX',debugShowCheckedModeBanner:false,theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xff34364a))),home:const Home());}
+class Home extends StatefulWidget{const Home({super.key});@override State<Home> createState()=>_HomeState();}
+class _HomeState extends State<Home>{final email=TextEditingController(),pass=TextEditingController(),invite=TextEditingController(),prompt=TextEditingController();String? token;bool register=false,busy=false;final msgs=<Map<String,String>>[];
+@override void initState(){super.initState();SharedPreferences.getInstance().then((p){if(mounted)setState(()=>token=p.getString('nex_token'));});}
+Future<void> login()async{setState(()=>busy=true);try{final r=await http.post(Uri.parse('$api/api/auth/${register?'register':'login'}'),headers:{'Content-Type':'application/json'},body:jsonEncode({'email':email.text,'password':pass.text,'inviteCode':invite.text}));final d=jsonDecode(r.body);if(r.statusCode>=300)throw Exception(d['error']);token=d['token'];final p=await SharedPreferences.getInstance();await p.setString('nex_token',token!);setState((){});}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}finally{if(mounted)setState(()=>busy=false);}}
+Future<void> send()async{final t=prompt.text.trim();if(t.isEmpty||busy)return;prompt.clear();setState((){msgs.add({'role':'user','content':t});busy=true;});try{final r=await http.post(Uri.parse('$api/api/chat'),headers:{'Content-Type':'application/json','Authorization':'Bearer $token'},body:jsonEncode({'message':t}));final d=jsonDecode(r.body);if(r.statusCode>=300)throw Exception(d['error']);setState(()=>msgs.add({'role':'assistant','content':d['answer']}));}catch(e){setState(()=>msgs.add({'role':'assistant','content':'$e'}));}finally{if(mounted)setState(()=>busy=false);}}
+@override Widget build(BuildContext c){if(token==null)return Scaffold(body:Center(child:SingleChildScrollView(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('NEX',style:TextStyle(fontSize:34,fontWeight:FontWeight.bold)),TextField(controller:email,decoration:const InputDecoration(labelText:'Email')),TextField(controller:pass,obscureText:true,decoration:const InputDecoration(labelText:'Password')),if(register)TextField(controller:invite,decoration:const InputDecoration(labelText:'Invitation code')),FilledButton(onPressed:busy?null:login,child:Text(register?'Create account':'Sign in')),TextButton(onPressed:()=>setState(()=>register=!register),child:const Text('Switch sign-in mode'))]))));
+return Scaffold(appBar:AppBar(title:const Text('NEX'),actions:[IconButton(onPressed:()async{final p=await SharedPreferences.getInstance();await p.remove('nex_token');setState(()=>token=null);},icon:const Icon(Icons.logout))]),body:Column(children:[Expanded(child:msgs.isEmpty?const Center(child:Text('What can I help with?',style:TextStyle(fontSize:24))):ListView(children:msgs.map((m)=>ListTile(title:Text(m['role']=='user'?'You':'NEX'),subtitle:Text(m['content']!))).toList())),SafeArea(child:Row(children:[Expanded(child:TextField(controller:prompt,decoration:const InputDecoration(hintText:'Message NEX…'))),IconButton(onPressed:busy?null:send,icon:const Icon(Icons.arrow_upward))]))]);}
 }
