@@ -9,7 +9,7 @@ import { createOpenAIModel } from '../agent/openai.js';
 export function agentRouter({ auth }) {
   const router = express.Router();
   const root = process.env.AGENT_WORKSPACE_ROOT || path.resolve(process.cwd(), 'workspaces');
-  const maxSteps = Number(process.env.AGENT_MAX_STEPS) || 12;
+  const maxSteps = Number(process.env.AGENT_MAX_STEPS) || 20;
 
   async function workspaceFor(userId) {
     const ws = path.join(root, String(userId));
@@ -46,7 +46,7 @@ export function agentRouter({ auth }) {
       const model = getModel();
       const workspace = await workspaceFor(req.user.id);
       const result = await runAgent({ task, model, workspace, maxSteps });
-      res.json({ answer: result.answer, finished: result.finished, steps: result.steps });
+      res.json({ answer: result.answer, finished: result.finished, plan: result.plan, steps: result.steps });
     } catch (err) {
       res.status(err.status || 502).json({ error: err.status ? err.message : 'Agent run failed.' });
     }
@@ -64,7 +64,7 @@ export function agentRouter({ auth }) {
       });
       const send = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
       const result = await runAgent({ task, model, workspace, maxSteps, onEvent: send });
-      send({ type: 'done', answer: result.answer, finished: result.finished });
+      send({ type: 'done', answer: result.answer, finished: result.finished, plan: result.plan });
       res.end();
     } catch (err) {
       if (res.headersSent) {

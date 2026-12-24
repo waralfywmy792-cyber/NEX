@@ -4,7 +4,7 @@ import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { safePath } from '../src/agent/paths.js';
-import { executeTool, isDangerous } from '../src/agent/tools.js';
+import { executeTool, isDangerous, isPrivateIp } from '../src/agent/tools.js';
 import { runAgent } from '../src/agent/loop.js';
 
 async function tempWorkspace() {
@@ -104,6 +104,55 @@ test('runAgent stops at maxSteps without looping forever', async () => {
     const result = await runAgent({ task: 'loop', model, workspace: ws, maxSteps: 3 });
     assert.equal(result.finished, false);
     assert.equal(result.steps.length, 3);
+  } finally {
+    await rm(ws, { recursive: true, force: true });
+  }
+});
+
+test('search_files finds matching lines and respects workspace', async () => {
+  const ws = await tempWorkspace();
+  try {
+    await executeTool('write_file', { path: 'a.js', content: 'const token = 1;\nlet ok = true;' }, { workspace: ws });
+    await executeTool('write_file', { path: 'b.txt', content: 'nothing here' }, { workspace: ws });
+    const res = await executeTool('search_files', { pattern: 'token' }, { workspace: ws });
+    assert.equal(res.count, 1);
+    assert.equal(res.matches[0].path, 'a.js');
+    assert.equal(res.matches[0].line, 1);
+  } finally {
+    await rm(ws, { recursive: true, force: true });
+  }
+});
+
+test('fetch_url refuses loopback and private addresses (SSRF guard)', async () => {
+  const ws = await tempWorkspace();
+  try {
+    const loop = await executeTool('fetch_url', { url: 'http://127.0.0.1:9/' }, { workspace: ws });
+    assert.equal(loop.blocked, true);
+    const local = await executeTool('fetch_url', { url: 'http://localhost/' }, { workspace: ws });
+    assert.equal(local.blocked, true);
+    assert.equal(isPrivateIp('10.1.2.3'), true);
+    assert.equal(isPrivateIp('192.168.0.1'), true);
+    assert.equal(isPrivateIp('8.8.8.8'), false);
+  } finally {
+    await rm(ws, { recursive: true, force: true });
+  }
+});
+
+test('runAgent records and returns a visible plan via update_plan', async () => {
+  const ws = await tempWorkspace();
+  try {
+    const script = [
+      { role: 'assistant', content: null, tool_calls: [{ id: 'p1', type: 'function', function: { name: 'update_plan', arguments: JSON.stringify({ steps: [{ title: 'Inspect', status: 'done' }, { title: 'Build', status: 'doing' }] }) } }] },
+      { role: 'assistant', content: 'Plan recorded and work done.' },
+    ];
+    let i = 0;
+    const model = async () => script[i++] ?? { role: 'assistant', content: 'done' };
+    const events = [];
+    const result = await runAgent({ task: 'do work', model, workspace: ws, onEvent: (e) => events.push(e) });
+    assert.equal(result.finished, true);
+    assert.equal(result.plan.length, 2);
+    assert.equal(result.plan[1].status, 'doing');
+    assert.ok(events.some((e) => e.type === 'plan'));
   } finally {
     await rm(ws, { recursive: true, force: true });
   }

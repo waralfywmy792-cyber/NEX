@@ -85,6 +85,9 @@ function render(evt) {
     el.textContent = '✔ ' + JSON.stringify(evt.result).slice(0, 600); log.append(el);
   } else if (evt.type === 'assistant') {
     const el = document.createElement('div'); el.className = 'step'; el.textContent = '… ' + evt.content; log.append(el);
+  } else if (evt.type === 'plan') {
+    const el = document.createElement('div'); el.className = 'step call';
+    el.textContent = '🗒️ Plan:\n' + evt.plan.map((s, i) => `${i + 1}. [${s.status}] ${s.title}`).join('\n'); log.append(el);
   } else if (evt.type === 'done') {
     const el = document.createElement('div'); el.className = 'step answer'; el.textContent = '✅ ' + evt.answer; log.append(el);
   } else if (evt.type === 'error') {
