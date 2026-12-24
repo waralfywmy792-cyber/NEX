@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1117">
+<title>NEX Agent</title>
+<style>
+  :root { --bg:#0f1117; --panel:#171a23; --line:#262b38; --text:#e6e8ef; --muted:#9aa3b2; --accent:#6c8cff; --ok:#3ddc97; --err:#ff6b6b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:ui-sans-serif,system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid var(--line); }
+  header .dot { width:10px; height:10px; border-radius:50%; background:var(--accent); }
+  header b { font-size:16px; }
+  header small { color:var(--muted); margin-left:auto; }
+  main { max-width:900px; margin:0 auto; padding:18px; }
+  .hide { display:none !important; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input, textarea { width:100%; background:#0d1017; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px; font:inherit; }
+  textarea { min-height:90px; resize:vertical; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 16px; font:inherit; font-weight:600; cursor:pointer; margin-top:10px; }
+  button:disabled { opacity:.5; cursor:default; }
+  .error { color:var(--err); font-size:13px; margin-top:8px; }
+  .log { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; }
+  .step { border-left:3px solid var(--line); padding:6px 10px; margin:8px 0; white-space:pre-wrap; word-break:break-word; }
+  .step.call { border-color:var(--accent); }
+  .step.result { border-color:var(--ok); color:var(--muted); }
+  .step.answer { border-color:var(--ok); color:var(--text); font-weight:600; }
+  .step.error { border-color:var(--err); color:var(--err); }
+  .tag { display:inline-block; font-size:11px; color:var(--muted); margin-right:6px; }
+</style>
+</head>
+<body>
+<header><span class="dot"></span><b>NEX Agent</b><small>autonomous coding assistant</small></header>
+<main>
+  <section id="auth" class="card hide">
+    <h3>Sign in</h3>
+    <label>Email</label><input id="email" type="email" autocomplete="username">
+    <label>Password</label><input id="password" type="password" autocomplete="current-password">
+    <button id="signin">Sign in</button>
+    <p id="authError" class="error"></p>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <label>Task for the agent</label>
+      <textarea id="task" placeholder="e.g. Create a file hello.txt with a greeting, then print it."></textarea>
+      <button id="run">Run agent</button>
+      <p id="runError" class="error"></p>
+    </div>
+    <div class="card">
+      <div class="tag">Live steps</div>
+      <div id="log" class="log"></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let token = localStorage.getItem('nex_token');
+
+function showLoggedIn() { $('auth').classList.add('hide'); $('app').classList.remove('hide'); }
+function showLogin() { $('app').classList.add('hide'); $('auth').classList.remove('hide'); }
+
+$('signin').onclick = async () => {
+  $('authError').textContent = '';
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: $('email').value, password: $('password').value }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Sign in failed.');
+    token = data.token; localStorage.setItem('nex_token', token); showLoggedIn();
+  } catch (e) { $('authError').textContent = e.message; }
+};
+
+function render(evt) {
+  const log = $('log');
+  if (evt.type === 'tool_call') {
+    const el = document.createElement('div'); el.className = 'step call';
+    el.textContent = '▶ ' + evt.name + ' ' + JSON.stringify(evt.args); log.append(el);
+  } else if (evt.type === 'tool_result') {
+    const el = document.createElement('div'); el.className = 'step result';
+    el.textContent = '✔ ' + JSON.stringify(evt.result).slice(0, 600); log.append(el);
+  } else if (evt.type === 'assistant') {
+    const el = document.createElement('div'); el.className = 'step'; el.textContent = '… ' + evt.content; log.append(el);
+  } else if (evt.type === 'plan') {
+    const el = document.createElement('div'); el.className = 'step call';
+    el.textContent = '🗒️ Plan:\n' + evt.plan.map((s, i) => `${i + 1}. [${s.status}] ${s.title}`).join('\n'); log.append(el);
+  } else if (evt.type === 'done') {
+    const el = document.createElement('div'); el.className = 'step answer'; el.textContent = '✅ ' + evt.answer; log.append(el);
+  } else if (evt.type === 'error') {
+    const el = document.createElement('div'); el.className = 'step error'; el.textContent = '✖ ' + evt.error; log.append(el);
+  }
+  log.scrollTop = log.scrollHeight;
+}
+
+$('run').onclick = async () => {
+  const task = $('task').value.trim(); if (!task) return;
+  $('log').replaceChildren(); $('runError').textContent = ''; $('run').disabled = true;
+  try {
+    const res = await fetch('/api/agent/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ task }),
+    });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || ('HTTP ' + res.status)); }
+    const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf('\n\n')) >= 0) {
+        const chunk = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        const line = chunk.split('\n').find((l) => l.startsWith('data: '));
+        if (line) { try { render(JSON.parse(line.slice(6))); } catch {} }
+      }
+    }
+  } catch (e) { $('runError').textContent = e.message; }
+  finally { $('run').disabled = false; }
+};
+
+if (token) showLoggedIn(); else showLogin();
+</script>
+</body>
+</html>
