@@ -3,3 +3,6 @@ node_modules/
 .dart_tool/
 build/
 coverage/
+
+# agent sandbox workspaces
+workspaces/
